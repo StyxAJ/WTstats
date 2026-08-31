@@ -1,2 +1,32 @@
-# Auto detect text files and perform LF normalization
+# Normalise line endings: LF in the repository, native in the working tree.
 * text=auto
+
+# Always LF for these, so a Windows checkout does not break tooling.
+*.py    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.toml  text eol=lf
+*.sh    text eol=lf
+*.cfg   text eol=lf
+.env.example text eol=lf
+.gitignore   text eol=lf
+.gitattributes text eol=lf
+
+# Binary -- never diff or line-ending-convert these.
+*.db     binary
+*.sqlite binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.pdf    binary
+*.woff   binary
+*.woff2  binary
+
+# Keep repo plumbing out of `git archive` tarballs.
+.gitattributes export-ignore
+.gitignore     export-ignore
+.githooks/     export-ignore

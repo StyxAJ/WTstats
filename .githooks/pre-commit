@@ -1,0 +1,64 @@
+#!/bin/sh
+# Blocks secrets from being committed.
+#
+# .gitignore stops the common case, but not `git add -f` and not an API key
+# pasted straight into a source file. This checks what is actually staged.
+#
+# Enable (once per clone):   git config core.hooksPath .githooks
+# Bypass a false positive:   git commit --no-verify
+
+fail=0
+
+# --- 1. Secret-bearing files, whatever .gitignore says ---------------------
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+for file in $staged; do
+    case "$file" in
+        .env.example) ;;   # the template of names + dummy values is fine
+        .env|.env.*|*/.env|*/.env.*)
+            echo "BLOCKED: $file  -- environment files must never be committed"
+            fail=1
+            ;;
+        *.pem|*.key|*.pfx|*.p12|*.keystore|*.jks|id_rsa|id_dsa|id_ed25519|*/id_rsa)
+            echo "BLOCKED: $file  -- looks like a private key or certificate"
+            fail=1
+            ;;
+        secrets.json|secrets.y*ml|credentials.json|service-account*.json|.netrc)
+            echo "BLOCKED: $file  -- looks like a credentials file"
+            fail=1
+            ;;
+    esac
+done
+
+# --- 2. Secret-shaped strings in the added lines ----------------------------
+# Only added lines (^+), so pre-existing content never blocks a commit.
+added=$(git diff --cached --diff-filter=ACMR -U0 | grep '^+' | grep -v '^+++')
+
+check() {
+    # -e is required: some patterns start with '-' and grep would otherwise
+    # parse them as options.
+    hit=$(printf '%s\n' "$added" | grep -nEi -e "$1" | head -3)
+    if [ -n "$hit" ]; then
+        echo "BLOCKED: $2"
+        printf '%s\n' "$hit" | sed 's/^/    /'
+        fail=1
+    fi
+}
+
+check '(sk-ant-[a-z0-9_-]{20,}|sk-[a-zA-Z0-9]{32,})'      'Anthropic/OpenAI-style API key'
+check 'gh[pousr]_[A-Za-z0-9]{30,}'                        'GitHub token'
+check 'AKIA[0-9A-Z]{16}'                                  'AWS access key id'
+check 'xox[baprs]-[A-Za-z0-9-]{10,}'                      'Slack token'
+check 'AIza[0-9A-Za-z_-]{35}'                             'Google API key'
+check '-----BEGIN [A-Z ]*PRIVATE KEY-----'                'private key block'
+check '(api[_-]?key|secret|passwd|password|access[_-]?token|auth[_-]?token)[[:space:]]*[:=][[:space:]]*.?[A-Za-z0-9/+_-]{16,}' \
+      'hardcoded credential assignment'
+
+if [ "$fail" -ne 0 ]; then
+    echo ""
+    echo "Commit aborted. Move the value into .env (gitignored) and read it"
+    echo "with os.getenv(). If this is a false positive: git commit --no-verify"
+    exit 1
+fi
+
+exit 0

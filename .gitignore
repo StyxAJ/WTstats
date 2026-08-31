@@ -1,5 +1,74 @@
+# ---------------------------------------------------------------------------
+# Secrets -- never commit these
+# ---------------------------------------------------------------------------
+# Every .env variant, including .env.local / .env.production / .env.backup.
+.env
+.env.*
+# ...except the committed template of variable *names* with dummy values.
+!.env.example
+
+# Credentials, keys and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+*.keystore
+*.jks
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+.netrc
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+service-account*.json
+gha-creds-*.json
+
+# Cloud / tool credential directories
+.aws/
+.ssh/
+.gnupg/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
 .venv/
 venv/
+ENV/
 __pycache__/
-*.pyc
-.env
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Database -- rebuild it with the seed script, never commit it
+# ---------------------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+
+# ---------------------------------------------------------------------------
+# Frontend (Phase 1 step 3)
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# ---------------------------------------------------------------------------
+# Editors and OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
